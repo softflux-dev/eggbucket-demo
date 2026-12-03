@@ -9,14 +9,6 @@ const API_URL = import.meta.env.VITE_API_URL;
 /* =========================
    LOCAL STORAGE HELPERS
 ========================= */
-const getSupervisors = () => {
-  try {
-    return JSON.parse(localStorage.getItem("supervisors")) || [];
-  } catch {
-    return [];
-  }
-};
-
 // Demo users (see backend/seedDemo.js) are always allowed in Zone 1, so a fresh browser can log in.
 const DEMO_ZONES = [
   { username: "agent1", zoneId: "Zone 1" },
@@ -83,15 +75,9 @@ export default function SignIn() {
       ========================= */
 
       // Supervisor validation
-      if (role === "supervisor") {
-        const supervisors = getSupervisors();
-        const match = supervisors.find(
-          (s) => s.username === username && s.zoneId === zone
-        );
-        if (!match) {
-          alert("Invalid zone for supervisor");
-          return;
-        }
+      if (role === "supervisor" && data.user.zoneId !== zone) {
+        alert("Invalid zone for supervisor");
+        return;
       }
 
       // Data Agent / Viewer validation
@@ -126,7 +112,7 @@ export default function SignIn() {
       } else if (data.user.role === "Viewer") {
         navigate("/viewer/data");
       } else if (data.user.role === "Supervisor") {
-        navigate("/supervisor/dashboard");
+        navigate("/admin/outlets");
       } else {
         const rolesArr = Array.isArray(data.user.roles)
           ? data.user.roles

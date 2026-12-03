@@ -3,17 +3,7 @@ import React, { useEffect, useState } from "react";
 /* =========================
    LOCAL STORAGE HELPERS
 ========================= */
-const getStoredSupervisors = () => {
-  try {
-    return JSON.parse(localStorage.getItem("supervisors")) || [];
-  } catch {
-    return [];
-  }
-};
-
-const setStoredSupervisors = (data) => {
-  localStorage.setItem("supervisors", JSON.stringify(data));
-};
+const API_URL = import.meta.env.VITE_API_URL;
 
 const SupervisorList = () => {
   const [supervisors, setSupervisors] = useState([]);
@@ -22,18 +12,25 @@ const SupervisorList = () => {
      LOAD SUPERVISORS
   ========================= */
   useEffect(() => {
-    setSupervisors(getStoredSupervisors());
+    fetch(`${API_URL}/admin/all-supervisors`)
+      .then((r) => r.json())
+      .then((d) => setSupervisors(Array.isArray(d) ? d : []))
+      .catch(() => {});
   }, []);
 
   /* =========================
      DELETE SUPERVISOR
   ========================= */
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (!window.confirm("Delete this supervisor?")) return;
 
-    const updated = supervisors.filter((s) => s.id !== id);
-    setStoredSupervisors(updated);
-    setSupervisors(updated);
+    const res = await fetch(`${API_URL}/admin/delete-user`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: id, collection: "supervisors" }),
+    });
+    if (res.ok) setSupervisors(supervisors.filter((s) => s.id !== id));
+    else alert("Delete failed");
   };
 
   if (supervisors.length === 0) {

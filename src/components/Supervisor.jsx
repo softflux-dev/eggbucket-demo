@@ -8,17 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 /* =========================
    LOCAL STORAGE HELPERS
 ========================= */
-const getStoredSupervisors = () => {
-  try {
-    return JSON.parse(localStorage.getItem("supervisors")) || [];
-  } catch {
-    return [];
-  }
-};
-
-const setStoredSupervisors = (data) => {
-  localStorage.setItem("supervisors", JSON.stringify(data));
-};
+const API_URL = import.meta.env.VITE_API_URL;
 
 const Supervisor = () => {
   const [form, setForm] = useState({
@@ -34,8 +24,14 @@ const Supervisor = () => {
   /* =========================
      LOAD EXISTING SUPERVISORS
   ========================= */
+  const loadSupervisors = () =>
+    fetch(`${API_URL}/admin/all-supervisors`)
+      .then((r) => r.json())
+      .then((d) => setExistingSupervisors(Array.isArray(d) ? d : []))
+      .catch(() => {});
+
   useEffect(() => {
-    setExistingSupervisors(getStoredSupervisors());
+    loadSupervisors();
   }, []);
 
   /* =========================
@@ -48,7 +44,7 @@ const Supervisor = () => {
   /* =========================
      SUBMIT HANDLER
   ========================= */
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.username || !form.password || !form.zone) {
       alert("All fields are required");
       return;
@@ -64,19 +60,22 @@ const Supervisor = () => {
       return;
     }
 
-    const newSupervisor = {
-      id: `sup_${Date.now()}`,
-      fullName: `${form.zone} Supervisor`,
-      username: form.username.trim(),
-      phone: "",
-      role: "supervisor",
-      zoneId: form.zone,
-    };
+    const res = await fetch(`${API_URL}/admin/add-user`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: form.username.trim(),
+        password: form.password,
+        supervisorZone: form.zone,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      alert(data.error || "Could not create supervisor");
+      return;
+    }
 
-    const updated = [...existingSupervisors, newSupervisor];
-    setStoredSupervisors(updated);
-    setExistingSupervisors(updated);
-
+    await loadSupervisors();
     alert("Supervisor created successfully");
 
     setForm({

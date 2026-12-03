@@ -41,6 +41,17 @@ export const getAllViewers = async (req, res) => {
     res.status(500).json({ message: "Error fetching viewers", error: error.message });
   }
 };
+export const getAllSupervisors = async (req, res) => {
+  try {
+    const snapshot = await db.collection("supervisors").get();
+    res.status(200).json(snapshot.docs.map(doc => {
+      const { password, ...data } = doc.data();
+      return { id: doc.id, ...data };
+    }));
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching supervisors", error: error.message });
+  }
+};
 export const getAllUsers = async (req, res) => {
   try {
     const snapshot = await db.collection("admin").get();
@@ -60,12 +71,29 @@ import bcrypt from "bcryptjs";
 
 export const addUser = async (req, res) => {
   try {
-    const { username, password, fullName, phone, roles, fromDistributorPage } = req.body;
+    const { username, password, fullName, phone, roles, fromDistributorPage, supervisorZone } = req.body;
 
     if (!username || !password)
       return res.status(400).json({ success: false, error: "Missing fields" });
 
     const hashed = await bcrypt.hash(password, 10);
+
+    if (supervisorZone) {
+      const taken = await db.collection("supervisors").where("zoneId", "==", supervisorZone).limit(1).get();
+      if (!taken.empty)
+        return res.status(409).json({ success: false, error: `Supervisor already exists for ${supervisorZone}` });
+      await db.collection("supervisors").doc(username).set({
+        username,
+        password: hashed,
+        fullName: fullName || `${supervisorZone} Supervisor`,
+        phone: phone || "",
+        role: "Supervisor",
+        roles: ["supervisor"],
+        zoneId: supervisorZone,
+        createdAt: new Date()
+      });
+      return res.json({ success: true, message: "Supervisor created successfully" });
+    }
 
     if (fromDistributorPage) {
       // If only 'viewer' role, add to viewers collection

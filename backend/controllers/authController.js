@@ -13,7 +13,7 @@ export const loginUser = async (req, res) => {
     if (!username || !password || !role)
       return res.status(400).json({ success: false, error: "Missing credentials" });
 
-    const collection = role === "admin" ? "admin" : role === "dataagent" ? "dataagents" : role === "viewer" ? "viewers" : null;
+    const collection = role === "admin" ? "admin" : role === "dataagent" ? "dataagents" : role === "viewer" ? "viewers" : role === "supervisor" ? "supervisors" : null;
     if (!collection)
       return res.status(400).json({ success: false, error: "Invalid role" });
 
@@ -43,6 +43,10 @@ export const loginUser = async (req, res) => {
       !(user.role === "Viewer" || (Array.isArray(user.roles) && user.roles.includes("viewer")))
     ) {
       return res.status(401).json({ success: false, error: "Viewer access denied" });
+    }
+
+    if (role === "supervisor" && user.role !== "Supervisor") {
+      return res.status(401).json({ success: false, error: "Supervisor access denied" });
     }
 
     // Password validation (SECURE)
